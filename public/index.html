@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f6fa">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dams">
+  <title>Dams Calendar</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><img src="/icons/icon-192.png" alt="" width="43" height="43"><div>Dams Calendar <small>V0.1 · Installation</small></div></div>
+      <button id="theme" type="button" class="secondary" aria-label="Changer le thème">Thème</button>
+    </header>
+    <section class="intro">
+      <p class="eyebrow">Bienvenue</p>
+      <h1>Ton temps,<br> organisé.</h1>
+      <p class="lead">La première étape de ton calendrier personnel intelligent.</p>
+    </section>
+    <section class="panel" aria-labelledby="status-title">
+      <div class="section-head"><h2 id="status-title">État de l'installation</h2><button id="refresh" type="button" class="secondary">Vérifier</button></div>
+      <div class="status-list" aria-live="polite">
+        <div class="status"><span>Serveur</span><strong id="worker" data-state="pending">Vérification…</strong></div>
+        <div class="status"><span>Base de données</span><strong id="database" data-state="pending">Vérification…</strong></div>
+        <div class="status"><span>Application web</span><strong id="pwa" data-state="pending">Vérification…</strong></div>
+      </div>
+      <p class="warning" id="message">V0.1 ne contient aucune donnée personnelle. L'authentification doit être configurée et testée avant l'ajout d'événements.</p>
+    </section>
+    <section class="panel install">
+      <h2>Installer sur iPhone</h2>
+      <ol><li>Ouvre le site dans Safari.</li><li>Touche Partager.</li><li>Choisis « Sur l'écran d'accueil » puis Ajouter.</li></ol>
+      <p id="install-state" class="muted"></p>
+    </section>
+    <footer>Les fonctions calendrier, importation, sommeil, sport et chatbot seront ajoutées dans les versions suivantes.</footer>
+  </main>
+</body>
+</html>
