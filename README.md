@@ -16,9 +16,7 @@ Node >=22.13 (24 recommandé). `npm test` puis `npm run preview`; ouvrir http://
 ## Déploiement gratuit — iPhone
 1. Créer sur https://github.com/new le dépôt **privé** dams-calendar et initialiser avec README. Autoriser l'intégration GitHub à accéder à ce seul dépôt. Créer une branche feature/v0.1, y déposer la base, ouvrir une PR vers main. Merger seulement après revue.
 2. Sur https://dash.cloudflare.com/ : vérifier que Workers est sur l'offre Free. Menu Storage & Databases > D1 SQL Database > Create database ; créer `dams-calendar-db`. Copier son identifiant non secret (pas de jeton API).
-3. Dans `wrangler.jsonc`, ajouter l'entrée D1 après la section assets : 
-   `"d1_databases": [{"binding":"DB","database_name":"dams-calendar-db","database_id":"ID-REEL","migrations_dir":"migrations"}]`.
-   Le JSON doit comporter une virgule entre assets et d1_databases. Ne jamais coller une clé API/token dans le dépôt.
+3. La liaison D1 `DB` est déjà configurée dans `wrangler.jsonc` avec l'identifiant de la base communiqué par son propriétaire. Vérifier que la base appartient au compte Cloudflare utilisé pour le déploiement. Ne jamais coller une clé API/token dans le dépôt.
 4. Dans D1 > dams-calendar-db > Console, exécuter le contenu de migrations/0001_init.sql, puis `SELECT * FROM app_meta;`. Vérifier schema_version = 1.
 5. Workers & Pages > Create application > Import a repository > GitHub, choisir dams-calendar uniquement, production main, nom du Worker dams-calendar, racine du dépôt. Build command `npm test`, deploy command `npx wrangler deploy`, Node version 24 si nécessaire via variable NODE_VERSION. Ne pas passer sur un plan payant. Désactiver les builds des branches non production (aucune preview publique).
 6. Une fois le Worker déployé, activer Cloudflare Access pour **ce Worker uniquement**, y compris ses domaines et previews, depuis ses réglages d'accès ou l'application Access directement associée au Worker. Créer une règle Allow limitée à ton adresse e-mail (identité vérifiée), pas de règle Bypass/Everyone. Utiliser One-time PIN si disponible. Ne pas modifier le réglage de compte global qui affecterait les anciens projets.
