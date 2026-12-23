@@ -4,17 +4,7 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "run_worker_first": true
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "dams-calendar-db",
-      "database_id": "e3891a65-ae16-4f96-8ed4-ca4d402c2e82",
-      "migrations_dir": "migrations"
-    }
-  ]
+  "keep_vars": true,
+  "assets": {"directory": "./public", "binding": "ASSETS", "run_worker_first": true},
+  "d1_databases": [{"binding":"DB","database_name":"dams-calendar-db","database_id":"e3891a65-ae16-4f96-8ed4-ca4d402c2e82","migrations_dir":"migrations"}]
 }

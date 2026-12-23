@@ -1,34 +1,29 @@
-# Dams Calendar — V0.1
-Socle technique neuf, privé par conception. Aucune donnée personnelle, aucune fonctionnalité de calendrier simulée.
+# Dams Calendar — V0.2
+Calendrier indépendant, privé et hébergé gratuitement sur Cloudflare Workers + D1.
+
+## V0.2
+- Jour, semaine (lundi à dimanche), mois, navigation et choix d'une date.
+- CRUD d'événements, catégories, notes, verrouillage, déverrouillage explicite, suppression logique et historique SQL.
+- Heures Europe/Paris ; stockage UTC, changements d'heure, heures ambiguës avec choix explicite.
+- Données persistantes dans D1 et réservées à l'identité authentifiée ; aucun stockage local des événements.
+- Interface responsive, thèmes clair/sombre et PWA.
+- Alerte de chevauchement sur les événements chargés. Pas de réorganisation automatique avant V0.6. Événements horaires uniquement (pas de récurrences ni d'événement journée entière).
+
+## Mise à jour depuis V0.1 (iPhone)
+1. Vérifier que le compte Worker est Free. Ne pas modifier Second Brain OS.
+2. Sur Cloudflare, Worker **dams-calendar** > Access, protéger tout le trafic avec une politique Allow limitée à ton e-mail, pas de Bypass. L'API est protégée indépendamment de cette configuration : elle refuse tout accès si la validation Access n'est pas configurée.
+3. Dans Zero Trust > Settings, relever le Team domain (https://…cloudflareaccess.com). Dans Zero Trust > Access controls > Applications, éditer l'application liée à dams-calendar et relever son Application Audience (AUD) Tag dans Additional settings.
+4. Workers & Pages > dams-calendar > Settings > Variables and Secrets : ajouter **TEAM_DOMAIN**, **POLICY_AUD** et **OWNER_EMAIL** (ton e-mail autorisé). Choisir Secret pour chacun, ne pas les committer. Aucun jeton API nécessaire. Le code préserve les variables tableau de bord avec keep_vars.
+5. Dans D1 SQL Database > dams-calendar-db > Console, exécuter `migrations/0002_events.sql` avec les instructions de la PR. Si la console ne prend pas les blocs de trigger, utiliser le fichier via Wrangler (`npx wrangler d1 execute dams-calendar-db --remote --file migrations/0002_events.sql` sur un ordinateur autorisé). Vérifier `SELECT value FROM app_meta WHERE key='schema_version';` = 2.
+6. Fusionner la PR V0.2 : Cloudflare Builds exécute npm test et npx wrangler deploy. Attendre la réussite du déploiement. Aucun déploiement de prévisualisation public.
+7. Ouvrir https://dams-calendar.d-bidalliersou.workers.dev depuis Safari ; s'authentifier ; vérifier « Calendrier connecté et protégé ». Ajouter un événement de test, basculer les trois vues, recharger, modifier, verrouiller/déverrouiller, supprimer. Tester également fenêtre privée non authentifiée : accès rejeté, aucune donnée.
+8. Ne conserver des données personnelles qu'après validation de ces contrôles.
    
-**État :** base préparée et testée localement. Pas encore déployée ni authentifiée dans le compte Cloudflare de Damien. Ne pas importer de planning professionnel avant validation de la protection Access.
+## Développement local
+Node 24. `npm test` ; `npm run preview` utilise une base SQLite mémoire et une identité fictive signée pour tester hors ligne. Aucun mode d'authentification simulée dans le Worker déployé. Le script test/browser-smoke.py demande Playwright et Chromium installés localement. Les tests Node n'utilisent ni Cloudflare ni des données réelles.
 
-## Contenu
-- Worker HTTP et endpoint en lecture seule `/api/health`.
-- Accueil adaptatif, thèmes automatique/clair/sombre, indicateurs serveur et base fondés sur des vérifications réelles.
-- Manifest PWA, service worker minimal sans cache des données et icônes originales.
-- Migration SQLite / D1 de métadonnées (aucune table d'événements avant V0.2).
-- Tests Node sans dépendances ; aperçu local avec SQLite mémoire.
-
-## Test sur ordinateur (optionnel)
-Node >=22.13 (24 recommandé). `npm test` puis `npm run preview`; ouvrir http://127.0.0.1:8787/. La base de l'aperçu est en mémoire et ne représente PAS un déploiement D1. Le test browser-smoke.py nécessite Playwright et Chromium installés et le serveur actif ; il n'a pas pu tourner dans l'environnement de préparation.
-
-## Déploiement gratuit — iPhone
-1. Créer sur https://github.com/new le dépôt **privé** dams-calendar et initialiser avec README. Autoriser l'intégration GitHub à accéder à ce seul dépôt. Créer une branche feature/v0.1, y déposer la base, ouvrir une PR vers main. Merger seulement après revue.
-2. Sur https://dash.cloudflare.com/ : vérifier que Workers est sur l'offre Free. Menu Storage & Databases > D1 SQL Database > Create database ; créer `dams-calendar-db`. Copier son identifiant non secret (pas de jeton API).
-3. La liaison D1 `DB` est déjà configurée dans `wrangler.jsonc` avec l'identifiant de la base communiqué par son propriétaire. Vérifier que la base appartient au compte Cloudflare utilisé pour le déploiement. Ne jamais coller une clé API/token dans le dépôt.
-4. Dans D1 > dams-calendar-db > Console, exécuter le contenu de migrations/0001_init.sql, puis `SELECT * FROM app_meta;`. Vérifier schema_version = 1.
-5. Workers & Pages > Create application > Import a repository > GitHub, choisir dams-calendar uniquement, production main, nom du Worker dams-calendar, racine du dépôt. Build command `npm test`, deploy command `npx wrangler deploy`, Node version 24 si nécessaire via variable NODE_VERSION. Ne pas passer sur un plan payant. Désactiver les builds des branches non production (aucune preview publique).
-6. Une fois le Worker déployé, activer Cloudflare Access pour **ce Worker uniquement**, y compris ses domaines et previews, depuis ses réglages d'accès ou l'application Access directement associée au Worker. Créer une règle Allow limitée à ton adresse e-mail (identité vérifiée), pas de règle Bypass/Everyone. Utiliser One-time PIN si disponible. Ne pas modifier le réglage de compte global qui affecterait les anciens projets.
-7. Tester avec une fenêtre Safari privée non connectée : le site ET /api/health doivent demander l'authentification ; connexion autorisée seulement avec ton identité. Si un lien de prévisualisation existe, vérifier qu'il n'est pas public. Ne pas ajouter de données personnelles tant que ces tests ne sont pas confirmés.
-8. Ouvrir le site autorisé : serveur Connecté, base Connectée · schéma 1, service worker enregistré. Safari > Partager > Sur l'écran d'accueil > Ajouter. Vérifier ouverture en mode application, thème, bouton Vérifier et lisibilité.
-
-## Documentation officielle
+## Documentation
+- https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
+- https://developers.cloudflare.com/workers/configuration/cloudflare-access/
+- https://developers.cloudflare.com/d1/
 - https://developers.cloudflare.com/workers/ci-cd/builds/
-- https://developers.cloudflare.com/d1/get-started/
-- https://developers.cloudflare.com/cloudflare-one/access-controls/applications/choose-application-type/
-- https://developers.cloudflare.com/workers/platform/pricing/
-- https://developers.cloudflare.com/d1/platform/pricing/
-- https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/
-
-La V0.2 dépend de la validation de la V0.1 par Damien sur iPhone.

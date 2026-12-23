@@ -16,29 +16,60 @@
 <body>
   <main>
     <header>
-      <div class="brand"><img src="/icons/icon-192.png" alt="" width="43" height="43"><div>Dams Calendar <small>V0.1 · Installation</small></div></div>
-      <button id="theme" type="button" class="secondary" aria-label="Changer le thème">Thème</button>
+      <div class="brand"><img src="/icons/icon-192.png" alt="" width="42" height="42"><div>Dams Calendar<small>Calendrier personnel · V0.2</small></div></div>
+      <button id="theme" type="button" class="secondary" aria-label="Changer le thème">Auto</button>
     </header>
     <section class="intro">
-      <p class="eyebrow">Bienvenue</p>
-      <h1>Ton temps,<br> organisé.</h1>
-      <p class="lead">La première étape de ton calendrier personnel intelligent.</p>
+      <div><p class="eyebrow" id="today-label"></p><h1>Mon calendrier</h1></div>
+      <button id="add" class="primary" type="button" disabled><span aria-hidden="true">＋</span> Événement</button>
     </section>
-    <section class="panel" aria-labelledby="status-title">
-      <div class="section-head"><h2 id="status-title">État de l'installation</h2><button id="refresh" type="button" class="secondary">Vérifier</button></div>
-      <div class="status-list" aria-live="polite">
-        <div class="status"><span>Serveur</span><strong id="worker" data-state="pending">Vérification…</strong></div>
-        <div class="status"><span>Base de données</span><strong id="database" data-state="pending">Vérification…</strong></div>
-        <div class="status"><span>Application web</span><strong id="pwa" data-state="pending">Vérification…</strong></div>
+    <section id="connection" class="connection" aria-live="polite">
+      <span id="connection-text">Connexion sécurisée…</span>
+      <button id="refresh" type="button" class="secondary">Vérifier</button>
+    </section>
+    <section class="panel calendar-panel" aria-label="Calendrier">
+      <div class="viewbar">
+        <div class="segmented" role="group" aria-label="Vue du calendrier">
+          <button data-view="day" aria-pressed="false">Jour</button>
+          <button data-view="week" aria-pressed="true">Semaine</button>
+          <button data-view="month" aria-pressed="false">Mois</button>
+        </div>
+        <button id="today" class="secondary">Aujourd’hui</button>
       </div>
-      <p class="warning" id="message">V0.1 ne contient aucune donnée personnelle. L'authentification doit être configurée et testée avant l'ajout d'événements.</p>
+      <div class="datebar">
+        <button id="previous" class="icon-button" aria-label="Période précédente">‹</button>
+        <h2 id="period-label" aria-live="polite"></h2>
+        <button id="next" class="icon-button" aria-label="Période suivante">›</button>
+      </div>
+      <div id="calendar" aria-label="Jours du calendrier"></div>
+      <p class="muted" id="calendar-status" aria-live="polite"></p>
     </section>
-    <section class="panel install">
-      <h2>Installer sur iPhone</h2>
-      <ol><li>Ouvre le site dans Safari.</li><li>Touche Partager.</li><li>Choisis « Sur l'écran d'accueil » puis Ajouter.</li></ol>
-      <p id="install-state" class="muted"></p>
+    <section class="panel agenda-panel">
+      <div class="section-head"><div><p class="eyebrow">Agenda</p><h2 id="agenda-title"></h2></div><span class="count" id="event-count"></span></div>
+      <div id="agenda" class="agenda" aria-live="polite"></div>
     </section>
-    <footer>Les fonctions calendrier, importation, sommeil, sport et chatbot seront ajoutées dans les versions suivantes.</footer>
+    <section class="legend" aria-label="Catégories">
+      <span><i data-cat="work"></i>Travail</span><span><i data-cat="sleep"></i>Sommeil</span><span><i data-cat="appointment"></i>Rendez-vous</span><span><i data-cat="sport"></i>Sport</span><span><i data-cat="leisure"></i>Loisirs</span><span><i data-cat="task"></i>Tâches</span>
+    </section>
+    <footer><span>Fuseau horaire : Europe/Paris</span><span id="pwa"></span></footer>
   </main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="event-form">
+      <div class="section-head"><h2 id="editor-title">Nouvel événement</h2><button class="secondary" id="cancel" type="button">Fermer</button></div>
+      <label>Titre<input id="title" required maxlength="120" placeholder="Nom de l’événement"></label>
+      <label>Catégorie<select id="category"><option value="appointment">Rendez-vous</option><option value="work">Travail</option><option value="sleep">Sommeil</option><option value="sport">Sport</option><option value="leisure">Loisirs</option><option value="task">Tâches</option></select></label>
+      <label>Début (heure de Paris)<input id="start" type="datetime-local" required min="2000-01-01T00:00" max="2099-12-31T23:59" step="60"></label>
+      <label class="occurrence" id="start-occurrence-label" hidden>Heure répétée — début<select id="start-occurrence"><option value="">Choisir</option><option value="early">Première (heure d’été)</option><option value="late">Seconde (heure d’hiver)</option></select></label>
+      <label>Fin (heure de Paris)<input id="end" type="datetime-local" required min="2000-01-01T00:00" max="2099-12-31T23:59" step="60"></label>
+      <label class="occurrence" id="end-occurrence-label" hidden>Heure répétée — fin<select id="end-occurrence"><option value="">Choisir</option><option value="early">Première (heure d’été)</option><option value="late">Seconde (heure d’hiver)</option></select></label>
+      <label>Notes<textarea id="notes" rows="3" maxlength="1000" placeholder="Facultatif"></textarea></label>
+      <label class="lock"><input id="locked" type="checkbox"> Verrouiller cet événement</label>
+      <p class="muted" id="lock-description"></p>
+      <p class="error" id="form-error" role="alert"></p>
+      <div id="overlap" class="muted" aria-live="polite"></div>
+      <div class="form-actions"><button type="button" class="danger" id="remove" hidden>Supprimer</button><button type="submit" class="primary" id="save">Enregistrer</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
 </body>
 </html>
