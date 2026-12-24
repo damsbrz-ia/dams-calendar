@@ -59,3 +59,7 @@ input,select,textarea{width:100%;min-width:0;min-height:44px;font:inherit;font-s
 @media(min-width:850px){.day-cell.month{min-height:80px}.day-cell{min-height:84px}.calendar-panel,.agenda-panel{padding:1.5rem}}
 @media(max-width:365px){main{padding-left:.65rem;padding-right:.65rem}.day-cell{border-radius:.5rem}.brand{font-size:.85rem}.count{font-size:.72rem}.calendar-grid{gap:2px}}
 @media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
+
+.import-button{width:100%;margin-bottom:1rem}.rest-card{padding:1rem;background:var(--soft);border-radius:1rem;margin-bottom:.75rem;color:var(--accent);font-weight:650}.rest-dot{font-size:.7rem;font-weight:700;color:var(--accent)}#import-dialog form{gap:.9rem}#import-issues fieldset{margin:.75rem 0;border:1px solid var(--line);border-radius:1rem;padding:.8rem}#import-issues legend{font-weight:700}#import-issues label{margin:.5rem 0}#import-status{font-weight:600;white-space:pre-wrap}#import-file{max-width:100%;font-size:16px}
+
+#import-issues input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--accent)}

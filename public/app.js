@@ -1,15 +1,16 @@
 import {localInput,localDate,toInstant,addDays,startWeek,firstMonth,addMonths,daysFor,dayBounds,overlaps} from "./dates.js";
+import {bindImport} from "./import-ui.js";
 const $=id=>document.getElementById(id);
 const labels={work:"Travail",sleep:"Sommeil",appointment:"Rendez-vous",sport:"Sport",leisure:"Loisirs",task:"Tâches"};
 const textDate=(d,opts)=>new Intl.DateTimeFormat("fr-FR",{...opts,timeZone:"UTC"}).format(new Date(d+"T12:00:00Z"));
 const time=iso=>localInput(iso).slice(11);
-const today=localDate();let selected=today,view="week",calendarEvents=[],ready=false,loading=false,editing=null,loadSeq=0,toastTimer=null,busy=false;
+const today=localDate();let selected=today,view="week",calendarEvents=[],workDays=[],ready=false,loading=false,editing=null,loadSeq=0,toastTimer=null,busy=false;
 const theme=$("theme");let selectedTheme="auto";
 try{selectedTheme=localStorage.getItem("dams-theme")||"auto"}catch{}
 if(!["auto","light","dark"].includes(selectedTheme))selectedTheme="auto";
 function setTheme(){if(selectedTheme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=selectedTheme;theme.textContent={auto:"Auto",light:"Clair",dark:"Sombre"}[selectedTheme];theme.setAttribute("aria-label","Thème actuel : "+theme.textContent+". Changer le thème.");try{localStorage.setItem("dams-theme",selectedTheme)}catch{}}
 theme.addEventListener("click",()=>{selectedTheme={auto:"light",light:"dark",dark:"auto"}[selectedTheme];setTheme()});setTheme();
-const errors={auth_configuration_required:"Authentification à configurer dans Cloudflare.",authentication_required:"Connexion Cloudflare Access requise. Recharge la page après connexion.",migration_required:"Migration D1 V0.2 requise.",database_unavailable:"Base indisponible. Réessaie.",invalid_event:"Vérifie le titre et les horaires.",invalid_origin:"Origine de la requête refusée.",revision_conflict:"Cet événement a changé. Ferme et actualise avant de réessayer.",locked:"Déverrouille d’abord cet événement.",not_found:"Événement introuvable.",too_many_events:"Trop d’événements : sélectionne une période plus courte."};
+const errors={auth_configuration_required:"Authentification à configurer dans Cloudflare.",authentication_required:"Connexion Cloudflare Access requise. Recharge la page après connexion.",migration_required:"Migration D1 V0.3 requise.",database_unavailable:"Base indisponible. Réessaie.",invalid_preferences:"Vérifie ton nom, les seuils et le trajet (0 à 240 min).",invalid_import:"Import invalide : vérifie dates, horaires, changements d’heure et doublons.",invalid_event:"Vérifie le titre et les horaires.",invalid_origin:"Origine de la requête refusée.",revision_conflict:"Cet événement a changé. Ferme et actualise avant de réessayer.",locked:"Déverrouille d’abord cet événement.",not_found:"Événement introuvable.",too_many_events:"Trop d’événements : sélectionne une période plus courte."};
 async function api(path,method="GET",body){
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),10000);
  try{
@@ -34,12 +35,12 @@ function render(){
   const grid=element("div","calendar-grid");
   if(view==="month")for(const d of ["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"])grid.append(element("div","week-label",d));
   for(const d of dates){
-   const list=ready?eventsOn(d):[];
+   const list=ready?eventsOn(d):[];const rest=ready&&workDays.some(w=>w.date_local===d&&w.kind==="rest");
    const btn=element("button","day-cell "+view+(d===selected?" selected":"")+(d===today?" today":"")+(view==="month"&&firstMonth(d)!==firstMonth(selected)?" other":""));
    btn.type="button";btn.setAttribute("aria-pressed",String(d===selected));btn.setAttribute("aria-label",textDate(d,{weekday:"long",day:"numeric",month:"long"})+(ready?", "+list.length+" événement(s)":""));
    if(view==="week")btn.append(element("span","day-name",textDate(d,{weekday:"short"})));
    btn.append(element("span","day-number",String(Number(d.slice(-2)))));
-   const dots=element("span","dots");for(const cat of [...new Set(list.map(e=>e.category))].slice(0,4)){const dot=element("i");dot.dataset.cat=cat;dot.setAttribute("aria-hidden","true");dots.append(dot)}btn.append(dots);
+   const dots=element("span","dots");for(const cat of [...new Set(list.map(e=>e.category))].slice(0,4)){const dot=element("i");dot.dataset.cat=cat;dot.setAttribute("aria-hidden","true");dots.append(dot)}if(rest)dots.append(element("span","rest-dot","R"));btn.append(dots);
    if(view==="week")btn.append(element("span","day-count",ready?(list.length?String(list.length):"—"):" "));
    btn.addEventListener("click",()=>{const changed=view==="month"&&firstMonth(selected)!==firstMonth(d);selected=d;if(changed)load();else render()});grid.append(btn);
   }
@@ -50,6 +51,7 @@ function render(){
  const list=ready?eventsOn(selected):[];
  $("event-count").textContent=ready?list.length+" événement"+(list.length===1?"":"s"):"";
  if(!ready){agenda.append(element("div","empty",loading?"Chargement…":"Calendrier indisponible : vérifie la connexion sécurisée."));return}
+ if(workDays.some(w=>w.date_local===selected&&w.kind==="rest"))agenda.append(element("div","rest-card","Repos professionnel"));
  if(!list.length){agenda.append(element("div","empty","Aucun événement pour cette journée."));return}
  const [low,high]=dayBounds(selected);
  for(const e of list){
@@ -60,12 +62,12 @@ function render(){
  }
 }
 async function load(){
- const seq=++loadSeq;ready=false;loading=true;calendarEvents=[];$("add").disabled=true;$("connection").dataset.state="pending";$("connection-text").textContent="Connexion sécurisée…";$("calendar-status").textContent="";render();
+ const seq=++loadSeq;ready=false;loading=true;calendarEvents=[];workDays=[];$("add").disabled=true;$("import-open").disabled=true;$("connection").dataset.state="pending";$("connection-text").textContent="Connexion sécurisée…";$("calendar-status").textContent="";render();
  const range=daysFor(selected,view),start=dayBounds(range[0])[0],end=dayBounds(range[range.length-1])[1];
  try{
   const data=await api("/api/events?"+new URLSearchParams({start,end}));
   if(seq!==loadSeq)return;
-  calendarEvents=data.events;ready=true;$("add").disabled=false;$("connection").dataset.state="ok";$("connection-text").textContent="Calendrier connecté et protégé";
+  calendarEvents=data.events;workDays=data.workDays||[];ready=true;$("add").disabled=false;$("import-open").disabled=false;$("connection").dataset.state="ok";$("connection-text").textContent="Calendrier connecté et protégé";
  }catch(e){if(seq!==loadSeq)return;$("connection").dataset.state="error";$("connection-text").textContent=e.message}
  finally{if(seq===loadSeq){loading=false;render()}}
 }
@@ -108,4 +110,5 @@ form.addEventListener("submit",e=>{e.preventDefault();action(async()=>{
  })});
 $("remove").addEventListener("click",()=>{if(editing&&!editing.locked&&confirm("Supprimer cet événement ? Il sera retiré du calendrier."))action(async()=>{await api("/api/events/"+editing.id,"DELETE",{revision:editing.revision});notify("Événement supprimé")})});
 if("serviceWorker"in navigator&&isSecureContext)navigator.serviceWorker.register("/sw.js").then(()=>$("pwa").textContent="PWA prête").catch(()=>$("pwa").textContent="PWA non vérifiée");
+bindImport({api,onImported:async date=>{selected=date;await load()}});
 load();

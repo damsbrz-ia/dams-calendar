@@ -7,7 +7,7 @@ import {fixtureEnv,token,keyFetcher,database} from "../test/helpers.js";
 const {DB}=await database();
 globalThis.fetch=keyFetcher;
 const root=resolve("public");
-const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; charset=utf-8",".webmanifest":"application/manifest+json",".png":"image/png"};
+const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; charset=utf-8",".mjs":"application/javascript; charset=utf-8",".wasm":"application/wasm",".webmanifest":"application/manifest+json",".png":"image/png"};
 const env={...fixtureEnv,DB,ASSETS:{async fetch(req){
  const {pathname}=new URL(req.url);
  const file=resolve(root,"."+ (pathname==="/" ? "/index.html":pathname));

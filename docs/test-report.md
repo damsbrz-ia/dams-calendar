@@ -13,3 +13,9 @@
 - HTTP local : health 0.2.0 ready, liste initiale vide, POST réel dans SQLite local et événement relu par GET.
 - Interface jour/semaine/mois, saisie des événements et mode sombre implémentés. Chromium absent de l'environnement : rendu visuel, interactions navigateur et Safari iPhone à vérifier.
 - Mise à jour D1 et variables Access nécessaires avant usage distant. Aucun événement personnel entré. Aucun coût engagé. Déploiement, tests de production et V0.3 non réalisés.
+
+## V0.3 — 24 décembre 2026
+- npm test : 18/18 tests Node réussis sur SQLite local, compilation des bibliothèques PDF et OCR locales réussie (assets individuels < 25 MiB).
+- Chromium en viewport mobile 390×844, vrai document PDF synthétique : 3 jours importés, dont repos ; OCR Tesseract d'une image PNG du même planning : 3 jours déjà à jour, pas de doublon ; événement affiché, préférences et trajet relus après actualisation. Aucun appel réseau externe du navigateur pendant l'import de test.
+- Test CSV, dates, classification, ambiguïtés, nuit, verrous, concurrence des événements manuels, isolation et journal SQL.
+- Aucun document ni identité réelle inclus, aucun coût engagé. Le format réel McDonald’s, l'OCR Safari iPhone et la migration D1 distante restent à valider.

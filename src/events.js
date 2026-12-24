@@ -1,3 +1,4 @@
+import {localDate} from "../public/dates.js";
 export const CATEGORIES=["work","sleep","appointment","sport","leisure","task"];
 const fields="id,title,start_at,end_at,category,notes,locked,revision,created_at,updated_at";
 const iso=v=>typeof v==="string" && /^20\d{2}-\d\d-\d\dT\d\d:\d\d:00\.000Z$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString()===v;
@@ -8,7 +9,7 @@ export function validate(data) {
  if(typeof title!=="string"||!title.trim()||title.trim().length>120||!iso(start_at)||!iso(end_at)||start_at>=end_at||Date.parse(end_at)-Date.parse(start_at)>366*864e5||!CATEGORIES.includes(category)||typeof notes!=="string"||notes.length>1000||typeof locked!=="boolean")return null;
  return {title:title.trim(),start_at,end_at,category,notes,locked:Number(locked)};
 }
-async function readJson(request) {
+export async function readJson(request) {
  if(!/^application\/json(?:;|$)/i.test(request.headers.get("content-type")||""))return null;
  if(Number(request.headers.get("content-length"))>8192)return null;
  try{
@@ -30,7 +31,8 @@ export async function events(request,db,owner,json) {
    if(!iso(start)||!iso(end)||start>=end||Date.parse(end)-Date.parse(start)>46*864e5)return json({error:"invalid_range"},400);
    const result=await db.prepare("SELECT "+fields+" FROM events WHERE owner=? AND deleted_at IS NULL AND start_at<? AND end_at>? ORDER BY start_at,id LIMIT 2001").bind(owner,end,start).all();
    if(result.results.length>2000)return json({error:"too_many_events"},422);
-   return json({events:result.results});
+   const work=await db.prepare("SELECT date_local,kind FROM work_days WHERE owner=? AND date_local>=? AND date_local<=? ORDER BY date_local").bind(owner,localDate(start),localDate(Date.parse(end)-1)).all();
+   return json({events:result.results,workDays:work.results});
  }
  if(m==="GET"&&id){const result=await read(id);return result?json({event:result}):json({error:"not_found"},404);}
  if(!["POST","PUT","DELETE"].includes(m) || (m==="POST"&&id)||(m!=="POST"&&!id))return json({error:"method_not_allowed"},405);

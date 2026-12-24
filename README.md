@@ -1,6 +1,27 @@
-# Dams Calendar — V0.2
-Calendrier indépendant, privé et hébergé gratuitement sur Cloudflare Workers + D1.
+# Dams Calendar — V0.3
+Calendrier personnel hébergé gratuitement sur Cloudflare Workers + D1. Code source public, données et secrets privés.
 
+## Import de planning V0.3
+- PDF texte (PDF.js), PDF scanné et photos/captures (Tesseract.js OCR français), CSV/TSV ou tableau collé. Toutes les bibliothèques sont embarquées et servies par le Worker, aucun document envoyé à une API externe. Seules les préférences de l'utilisateur et les journées reconnues sont écrites dans D1 privée.
+- Saisir le nom exactement comme dans le planning. La date de référence aide pour les dates sans année et les en-têtes lundi-dimanche (lundi de la semaine). Les deux seuils d'ouverture et fermeture sont facultatifs ; sinon les types non explicites restent à préciser. Les préférences et le temps de trajet sont persistants ; utilisation du trajet par le moteur à partir de V0.4.
+- Formats pris en charge : tableau tabulaire `Nom;Date;Début;Fin;Type` (date avec année recommandée) ou collectif `Nom;21/12/2026;22/12/2026;...` avec une ligne par salarié et cases `07:00-14:00`, `Repos`, ou type explicite. Pour les PDF/photos, les positions des mots servent à associer la ligne et les colonnes datées. Le document doit être lisible, non protégé ; aucune garantie de reconnaissance universelle. Une seule plage continue par jour, les horaires fractionnés ou heures ambiguës restent à corriger. Les dates non reconnues ne sont jamais interprétées comme repos.
+- 15 Mo, PDF 8 pages, 31 jours identifiés maximum par import. Photos HEIC uniquement si Safari sait les décoder ; sinon utiliser PNG/JPEG. OCR local peut prendre du temps sur l’iPhone. Les horaires reconnus sont importés automatiquement, les problèmes identifiés sont affichés séparément. Les conflits avec des événements de travail existants non issus de l'import ou un événement verrouillé ne sont jamais écrasés.
+- Unicité par propriétaire et date locale, nouvelle importation actualise uniquement les dates explicites ; repos explicite retire l'ancien shift importé et reste visible. Aucun doublon lors d'une réimportation identique ; journal des événements conservé.
+
+## Déploiement depuis V0.2
+1. Conserver le Worker et sa D1 existants, secrets Access inchangés. Ne pas supprimer la base ni modifier Second Brain OS.
+2. Dans D1 > dams-calendar-db > Console, exécuter `migrations/0003_work_days.sql`. Vérifier `SELECT value FROM app_meta WHERE key='schema_version';` = 3. Si la console refuse les blocs de trigger, exécuter chaque instruction complète à part (CREATE TRIGGER ... END; entier), ou Wrangler sur une machine autorisée. Migration avant fusion ; brève indisponibilité possible de V0.2 jusqu'au nouveau déploiement.
+3. GitHub : fusionner la PR V0.3. Cloudflare Builds sur main : install automatique des dépendances verrouillées, `npm test` (inclut copie locale des assets OCR/PDF), `npx wrangler deploy`, Node 24, previews désactivées. D1 et secrets maintenus. Ne pas passer sur un plan payant.
+4. Safari iPhone : ouvrir le calendrier, vérifier connexion protégée, importer un planning fictif/anonymisé PDF puis une photo/capture, vérifier journée de repos, nuit, absence de doublon, réimport modifié et conservation d'un événement verrouillé. Vérifier l'accès non authentifié refusé avant données réelles.
+5. En cas de fail du build, consulter Deployments > View Build History. Ne pas relancer une migration déjà appliquée. Voir `docs/deploiement.md`.
+
+## Tests et développement
+`npm ci`, `npm test`, `npm run preview`. Aperçu local avec SQLite mémoire et identité de test. `test/browser-import.py` vérifie PDF et OCR image fictifs dans Chromium mobile via Playwright/Pillow/ReportLab, et le stockage des préférences. Exécuter avec un serveur local actif, `CHROMIUM_PATH` facultatif et `TEST_URL`.
+
+## Bibliothèques
+PDF.js 6.5.438 (Apache-2.0), Tesseract.js 6.0.1 et Tesseract.js Core (Apache-2.0), modèle français @tesseract.js-data/fra 1.0.0. Build local des ressources, aucune API payante. Documentation https://github.com/mozilla/pdf.js et https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md. Cloudflare D1 batch transaction : https://developers.cloudflare.com/d1/worker-api/d1-database/ et limites : https://developers.cloudflare.com/workers/platform/limits/.
+
+## Historique V0.2
 ## V0.2
 - Jour, semaine (lundi à dimanche), mois, navigation et choix d'une date.
 - CRUD d'événements, catégories, notes, verrouillage, déverrouillage explicite, suppression logique et historique SQL.
@@ -9,21 +30,3 @@ Calendrier indépendant, privé et hébergé gratuitement sur Cloudflare Workers
 - Interface responsive, thèmes clair/sombre et PWA.
 - Alerte de chevauchement sur les événements chargés. Pas de réorganisation automatique avant V0.6. Événements horaires uniquement (pas de récurrences ni d'événement journée entière).
 
-## Mise à jour depuis V0.1 (iPhone)
-1. Vérifier que le compte Worker est Free. Ne pas modifier Second Brain OS.
-2. Sur Cloudflare, Worker **dams-calendar** > Access, protéger tout le trafic avec une politique Allow limitée à ton e-mail, pas de Bypass. L'API est protégée indépendamment de cette configuration : elle refuse tout accès si la validation Access n'est pas configurée.
-3. Dans Zero Trust > Settings, relever le Team domain (https://…cloudflareaccess.com). Dans Zero Trust > Access controls > Applications, éditer l'application liée à dams-calendar et relever son Application Audience (AUD) Tag dans Additional settings.
-4. Workers & Pages > dams-calendar > Settings > Variables and Secrets : ajouter **TEAM_DOMAIN**, **POLICY_AUD** et **OWNER_EMAIL** (ton e-mail autorisé). Choisir Secret pour chacun, ne pas les committer. Aucun jeton API nécessaire. Le code préserve les variables tableau de bord avec keep_vars.
-5. Dans D1 SQL Database > dams-calendar-db > Console, exécuter `migrations/0002_events.sql` avec les instructions de la PR. Si la console ne prend pas les blocs de trigger, utiliser le fichier via Wrangler (`npx wrangler d1 execute dams-calendar-db --remote --file migrations/0002_events.sql` sur un ordinateur autorisé). Vérifier `SELECT value FROM app_meta WHERE key='schema_version';` = 2.
-6. Fusionner la PR V0.2 : Cloudflare Builds exécute npm test et npx wrangler deploy. Attendre la réussite du déploiement. Aucun déploiement de prévisualisation public.
-7. Ouvrir https://dams-calendar.d-bidalliersou.workers.dev depuis Safari ; s'authentifier ; vérifier « Calendrier connecté et protégé ». Ajouter un événement de test, basculer les trois vues, recharger, modifier, verrouiller/déverrouiller, supprimer. Tester également fenêtre privée non authentifiée : accès rejeté, aucune donnée.
-8. Ne conserver des données personnelles qu'après validation de ces contrôles.
-   
-## Développement local
-Node 24. `npm test` ; `npm run preview` utilise une base SQLite mémoire et une identité fictive signée pour tester hors ligne. Aucun mode d'authentification simulée dans le Worker déployé. Le script test/browser-smoke.py demande Playwright et Chromium installés localement. Les tests Node n'utilisent ni Cloudflare ni des données réelles.
-
-## Documentation
-- https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
-- https://developers.cloudflare.com/workers/configuration/cloudflare-access/
-- https://developers.cloudflare.com/d1/
-- https://developers.cloudflare.com/workers/ci-cd/builds/

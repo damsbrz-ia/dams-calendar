@@ -13,12 +13,12 @@ test("health absent binding, schema old, error and migration current",async()=>{
  assert.equal((await worker.fetch(request("/api/health"),{})).status,503);
  assert.equal((await (await worker.fetch(request("/api/health"),envWith(async()=>({value:"1"})))).json()).database,"schema_required");
  assert.equal((await (await worker.fetch(request("/api/health"),envWith(async()=>{throw Error("private")}))).json()).database,"unavailable");
- const {DB,sql}=await database();const r=await worker.fetch(request("/api/health"),{DB});assert.deepEqual(await r.json(),{version:"0.2.0",worker:"ok",database:"ready"});sql.close();
+ const {DB,sql}=await database();const r=await worker.fetch(request("/api/health"),{DB});assert.deepEqual(await r.json(),{version:"0.3.0",worker:"ok",database:"ready"});sql.close();
 });
 test("migration idempotent and preserves schema/event",async()=>{
  const {sql}=await database();const migration=await readFile(new URL("../migrations/0002_events.sql",import.meta.url),"utf8");
- sql.exec(migration);assert.equal(sql.prepare("SELECT value FROM app_meta").get().value,"2");
- assert.equal(sql.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='trigger'").get().n,2);sql.close();
+ sql.exec(migration);assert.equal(sql.prepare("SELECT value FROM app_meta").get().value,"3");
+ assert.equal(sql.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='trigger'").get().n,4);sql.close();
 });
 test("fail closed without config or token; email header is not authentication",async()=>{
  let r=await worker.fetch(request(range),{});assert.equal(r.status,503);
