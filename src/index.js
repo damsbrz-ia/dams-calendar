@@ -1,8 +1,9 @@
 import { authenticate } from "./auth.js";
+import { imports, workPreferences } from "./imports.js";
 import { events } from "./events.js";
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";
 export const securityHeaders = {
-  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
@@ -15,7 +16,7 @@ export async function health(env) {
   if (!env.DB) return json({version:VERSION, worker:"ok", database:"unbound"},503);
   try {
     const row = await env.DB.prepare("SELECT value FROM app_meta WHERE key = ?").bind("schema_version").first();
-    if (row?.value !== "2") return json({version:VERSION, worker:"ok", database:"schema_required"},503);
+    if (row?.value !== "3") return json({version:VERSION, worker:"ok", database:"schema_required"},503);
     return json({version:VERSION, worker:"ok", database:"ready"});
   } catch {
     return json({version:VERSION, worker:"ok", database:"unavailable"},503);
@@ -24,15 +25,15 @@ export async function health(env) {
 export default {
   async fetch(request, env) {
     const {pathname} = new URL(request.url);
-    if (pathname === "/api/session" || pathname === "/api/events" || pathname.startsWith("/api/events/")) {
+    if (pathname === "/api/work-preferences" || pathname === "/api/imports" || pathname === "/api/session" || pathname === "/api/events" || pathname.startsWith("/api/events/")) {
       const auth = await authenticate(request,env);
       if(auth.error) return json({error:auth.error},auth.status);
       if(pathname === "/api/session") return request.method==="GET"?json({authenticated:true}):json({error:"method_not_allowed"},405);
       if(!env.DB) return json({error:"database_unavailable"},503);
       try {
         const version=await env.DB.prepare("SELECT value FROM app_meta WHERE key = ?").bind("schema_version").first();
-        if(version?.value!=="2")return json({error:"migration_required"},503);
-        return await events(request,env.DB,auth.owner,json);
+        if(version?.value!=="3")return json({error:"migration_required"},503);
+        return pathname === "/api/work-preferences" ? await workPreferences(request,env.DB,auth.owner,json) : pathname === "/api/imports" ? await imports(request,env.DB,auth.owner,json) : await events(request,env.DB,auth.owner,json);
       } catch {return json({error:"database_unavailable"},503);}
     }
     if (!["GET", "HEAD"].includes(request.method)) return json({error:"method_not_allowed"},405, {Allow:"GET, HEAD"});

@@ -1,13 +1,19 @@
 {
   "name": "dams-calendar",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.js",
-    "preview": "node scripts/preview.js"
+    "test": "node --test test/*.test.js && node scripts/build-assets.js",
+    "preview": "node scripts/preview.js",
+    "build:assets": "node scripts/build-assets.js"
   },
   "engines": {
     "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438",
+    "tesseract.js": "6.0.1",
+    "@tesseract.js-data/fra": "1.0.0"
   }
 }

@@ -15,7 +15,7 @@ export async function token(overrides={},header={}){
  return input+"."+Buffer.from(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",pair.privateKey,encoder.encode(input))).toString("base64url");
 }
 export async function database(){
- const sql=new DatabaseSync(":memory:"); for(const name of ["0001_init.sql","0002_events.sql"])sql.exec(await readFile(new URL("../migrations/"+name,import.meta.url),"utf8"));
- const DB={prepare(query){return {bind(...args){return {async first(){return sql.prepare(query).get(...args)},async all(){return {results:sql.prepare(query).all(...args)}},async run(){return {meta:sql.prepare(query).run(...args)}}}}}}};
+ const sql=new DatabaseSync(":memory:"); for(const name of ["0001_init.sql","0002_events.sql","0003_work_days.sql"])sql.exec(await readFile(new URL("../migrations/"+name,import.meta.url),"utf8"));
+ const DB={prepare(query){return {bind(...args){return {query,args,async first(){return sql.prepare(query).get(...args)},async all(){return {results:sql.prepare(query).all(...args)}},async run(){return {meta:sql.prepare(query).run(...args)}}}}}},async batch(stmts){sql.exec("BEGIN");try{const out=stmts.map(s=>({results:sql.prepare(s.query).all(...s.args)}));sql.exec("COMMIT");return out}catch(e){sql.exec("ROLLBACK");throw e}}};
  return {DB,sql};
 }
