@@ -1,7 +1,7 @@
 import { authenticateUser, localLogin, localLogout } from "./local-auth.js";
 import { imports, workPreferences } from "./imports.js";
 import { events } from "./events.js";
-export const VERSION = "0.3.1";
+export const VERSION = "0.3.2";
 export const securityHeaders = {
   "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",

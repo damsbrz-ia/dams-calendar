@@ -26,3 +26,8 @@
 - Aucune migration D1 manuelle supplémentaire ; mise en production et Safari à valider. Aucune donnée personnelle ou clé privée dans Git.
 
 - Test Chromium mobile réel : mauvaise clé refusée, bonne clé active le bouton import, session conservée après actualisation et déconnexion révoquée.
+
+## V0.3.2
+- 23 tests automatisés réussis, dont import fractionné et réimportation, verrouillage des plages et changement d’année.
+- Import de bout en bout dans Chromium avec un véritable PDF professionnel fourni en privé : correspondance exacte avec la lecture manuelle, aucune ambiguïté et aucun doublon au second import. Le document et les horaires ne sont pas inclus dans le dépôt.
+- Déploiement Cloudflare et validation sur Safari iPhone restent à effectuer.
