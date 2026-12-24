@@ -1,7 +1,7 @@
-import { authenticate } from "./auth.js";
+import { authenticateUser, localLogin, localLogout } from "./local-auth.js";
 import { imports, workPreferences } from "./imports.js";
 import { events } from "./events.js";
-export const VERSION = "0.3.0";
+export const VERSION = "0.3.1";
 export const securityHeaders = {
   "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",
@@ -25,10 +25,12 @@ export async function health(env) {
 export default {
   async fetch(request, env) {
     const {pathname} = new URL(request.url);
+    if(pathname === "/api/auth/login") return localLogin(request,env,json);
+    if(pathname === "/api/auth/logout") return localLogout(request,env,json);
     if (pathname === "/api/work-preferences" || pathname === "/api/imports" || pathname === "/api/session" || pathname === "/api/events" || pathname.startsWith("/api/events/")) {
-      const auth = await authenticate(request,env);
+      const auth = await authenticateUser(request,env);
       if(auth.error) return json({error:auth.error},auth.status);
-      if(pathname === "/api/session") return request.method==="GET"?json({authenticated:true}):json({error:"method_not_allowed"},405);
+      if(pathname === "/api/session") return request.method==="GET"?json({authenticated:true,mode:auth.mode}):json({error:"method_not_allowed"},405);
       if(!env.DB) return json({error:"database_unavailable"},503);
       try {
         const version=await env.DB.prepare("SELECT value FROM app_meta WHERE key = ?").bind("schema_version").first();

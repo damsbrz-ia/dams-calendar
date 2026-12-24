@@ -10,13 +10,13 @@ try{selectedTheme=localStorage.getItem("dams-theme")||"auto"}catch{}
 if(!["auto","light","dark"].includes(selectedTheme))selectedTheme="auto";
 function setTheme(){if(selectedTheme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=selectedTheme;theme.textContent={auto:"Auto",light:"Clair",dark:"Sombre"}[selectedTheme];theme.setAttribute("aria-label","Thème actuel : "+theme.textContent+". Changer le thème.");try{localStorage.setItem("dams-theme",selectedTheme)}catch{}}
 theme.addEventListener("click",()=>{selectedTheme={auto:"light",light:"dark",dark:"auto"}[selectedTheme];setTheme()});setTheme();
-const errors={auth_configuration_required:"Authentification à configurer dans Cloudflare.",authentication_required:"Connexion Cloudflare Access requise. Recharge la page après connexion.",migration_required:"Migration D1 V0.3 requise.",database_unavailable:"Base indisponible. Réessaie.",invalid_preferences:"Vérifie ton nom, les seuils et le trajet (0 à 240 min).",invalid_import:"Import invalide : vérifie dates, horaires, changements d’heure et doublons.",invalid_event:"Vérifie le titre et les horaires.",invalid_origin:"Origine de la requête refusée.",revision_conflict:"Cet événement a changé. Ferme et actualise avant de réessayer.",locked:"Déverrouille d’abord cet événement.",not_found:"Événement introuvable.",too_many_events:"Trop d’événements : sélectionne une période plus courte."};
+const errors={auth_configuration_required:"Connecte-toi avec ta clé privée.",authentication_required:"Connexion privée requise. Saisis ta clé d’accès.",invalid_access_key:"Clé d’accès incorrecte.",multiple_existing_owners:"Plusieurs identités existent dans la base. Contacte l’assistant pour une récupération sécurisée.",migration_required:"Migration D1 V0.3 requise.",database_unavailable:"Base indisponible. Réessaie.",invalid_preferences:"Vérifie ton nom, les seuils et le trajet (0 à 240 min).",invalid_import:"Import invalide : vérifie dates, horaires, changements d’heure et doublons.",invalid_event:"Vérifie le titre et les horaires.",invalid_origin:"Origine de la requête refusée.",revision_conflict:"Cet événement a changé. Ferme et actualise avant de réessayer.",locked:"Déverrouille d’abord cet événement.",not_found:"Événement introuvable.",too_many_events:"Trop d’événements : sélectionne une période plus courte."};
 async function api(path,method="GET",body){
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),10000);
  try{
   const res=await fetch(path,{method,signal:controller.signal,cache:"no-store",credentials:"same-origin",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
   let d;try{d=await res.json()}catch{throw Error("Session expirée ou réponse indisponible. Recharge la page.")}
-  if(!res.ok)throw Error(errors[d.error]||"Une erreur est survenue.");
+  if(!res.ok){const error=Error(errors[d.error]||"Une erreur est survenue.");error.code=d.error;throw error;}
   return d;
  }finally{clearTimeout(timeout)}
 }
@@ -67,8 +67,9 @@ async function load(){
  try{
   const data=await api("/api/events?"+new URLSearchParams({start,end}));
   if(seq!==loadSeq)return;
-  calendarEvents=data.events;workDays=data.workDays||[];ready=true;$("add").disabled=false;$("import-open").disabled=false;$("connection").dataset.state="ok";$("connection-text").textContent="Calendrier connecté et protégé";
- }catch(e){if(seq!==loadSeq)return;$("connection").dataset.state="error";$("connection-text").textContent=e.message}
+  calendarEvents=data.events;workDays=data.workDays||[];$("login-panel").hidden=true;ready=true;$("add").disabled=false;$("import-open").disabled=false;$("connection").dataset.state="ok";$("connection-text").textContent="Calendrier connecté et protégé";
+  try{const session=await api("/api/session");if(seq===loadSeq)$("logout").hidden=session.mode!=="local";}catch{}
+ }catch(e){if(seq!==loadSeq)return;$("connection").dataset.state="error";$("connection-text").textContent=e.message;$("login-panel").hidden=!["authentication_required","auth_configuration_required"].includes(e.code);$("logout").hidden=true;}
  finally{if(seq===loadSeq){loading=false;render()}}
 }
 function navigate(n){const next=view==="month"?addMonths(selected,n):addDays(selected,n*(view==="week"?7:1));if(!/^20\d\d/.test(next))return;selected=next;load()}
@@ -110,5 +111,7 @@ form.addEventListener("submit",e=>{e.preventDefault();action(async()=>{
  })});
 $("remove").addEventListener("click",()=>{if(editing&&!editing.locked&&confirm("Supprimer cet événement ? Il sera retiré du calendrier."))action(async()=>{await api("/api/events/"+editing.id,"DELETE",{revision:editing.revision});notify("Événement supprimé")})});
 if("serviceWorker"in navigator&&isSecureContext)navigator.serviceWorker.register("/sw.js").then(()=>$("pwa").textContent="PWA prête").catch(()=>$("pwa").textContent="PWA non vérifiée");
+$("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-submit").disabled=true;$("login-status").textContent="Connexion…";try{await api("/api/auth/login","POST",{key:$("login-key").value.trim()});$("login-key").value="";$("login-status").textContent="";await load();}catch(err){$("login-status").textContent=err.message;}finally{$("login-submit").disabled=false;}});
+$("logout").addEventListener("click",async()=>{$("logout").disabled=true;try{await api("/api/auth/logout","POST",{});$("logout").hidden=true;await load()}catch(e){notify(e.message)}finally{$("logout").disabled=false;}});
 bindImport({api,onImported:async date=>{selected=date;await load()}});
 load();
