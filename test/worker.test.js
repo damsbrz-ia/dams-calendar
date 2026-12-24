@@ -13,7 +13,7 @@ test("health absent binding, schema old, error and migration current",async()=>{
  assert.equal((await worker.fetch(request("/api/health"),{})).status,503);
  assert.equal((await (await worker.fetch(request("/api/health"),envWith(async()=>({value:"1"})))).json()).database,"schema_required");
  assert.equal((await (await worker.fetch(request("/api/health"),envWith(async()=>{throw Error("private")}))).json()).database,"unavailable");
- const {DB,sql}=await database();const r=await worker.fetch(request("/api/health"),{DB});assert.deepEqual(await r.json(),{version:"0.3.1",worker:"ok",database:"ready"});sql.close();
+ const {DB,sql}=await database();const r=await worker.fetch(request("/api/health"),{DB});assert.deepEqual(await r.json(),{version:"0.3.2",worker:"ok",database:"ready"});sql.close();
 });
 test("migration idempotent and preserves schema/event",async()=>{
  const {sql}=await database();const migration=await readFile(new URL("../migrations/0002_events.sql",import.meta.url),"utf8");

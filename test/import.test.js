@@ -14,3 +14,21 @@ test('Import transaction: idempotence, update/rest/revive, lock, owner, manual c
  assert.equal((await send([row(e,'swing','10:00','15:00')])).conflicts[0].reason,'work_conflict');assert.equal((await send([row(e,'swing','10:00','15:00')],'a','https://bad.invalid')).status,403);assert.equal(sql.prepare('SELECT kind FROM work_days WHERE owner=? AND date_local=?').get('a',e).kind,'rest');
  const migration=await readFile(new URL('../migrations/0003_work_days.sql',import.meta.url),'utf8');sql.exec(migration);assert.equal(sql.prepare('SELECT value FROM app_meta').get().value,'3');sql.close();});
 test('Private work preferences require owner identity, validate and persist commute',async()=>{const {workPreferences}=await import('../src/imports.js');const {DB,sql}=await database();const data={display_name:'NOM TEST',open_before:'08:00',close_after:'22:00',commute_minutes:25};const req=(method,body,origin='https://calendar.test')=>new Request('https://calendar.test/api/work-preferences',{method,headers:body?{Origin:origin,'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});const respond=(data,status=200)=>Response.json(data,{status});assert.equal((await workPreferences(req('PUT',data),DB,'a',respond)).status,200);assert.deepEqual((await (await workPreferences(req('GET'),DB,'a',respond)).json()).preferences,data);assert.equal((await (await workPreferences(req('GET'),DB,'b',respond)).json()).preferences.display_name,'');assert.equal((await workPreferences(req('PUT',{...data,commute_minutes:999}),DB,'a',respond)).status,400);assert.equal((await workPreferences(req('PUT',data,'https://other.invalid'),DB,'a',respond)).status,403);const worker=(await import('../src/index.js')).default;assert.equal((await worker.fetch(req('GET'),{DB})).status,401);assert.equal((await worker.fetch(new Request('https://calendar.test/api/imports',{method:'POST'}),{DB})).status,401);sql.close();});
+test('Split shifts, explicit period and weekly total',async()=>{
+ const {parseSegmentsCell}=await import('../public/planning.js');
+ const {readPeriod,durationMinutes}=await import('../public/easywork-grid.js');
+ const days=readPeriod('29 décembre 2024 - 04 janvier 2025');
+ assert.equal(days.length,7);assert.equal(days[6],'2025-01-04');
+ const d=parseSegmentsCell('15:00\n19:00\n20:00\n00:30',days[1],opts);
+ assert.equal(d.kind,'closing');assert.equal(d.segments.length,2);assert.equal(durationMinutes([d]),510);
+ const {DB,sql}=await database();
+ const send=async(day)=>{const r=await imports(new Request('https://calendar.test/api/imports',{method:'POST',headers:{Origin:'https://calendar.test','Content-Type':'application/json'},body:JSON.stringify({days:[day]})}),DB,'a',(data,status=200)=>Response.json(data,{status}));return r.json()};
+ const active=()=>sql.prepare('SELECT * FROM events WHERE deleted_at IS NULL ORDER BY start_at').all();
+ assert.deepEqual((await send(d)).applied,[d.date]);assert.equal(active().length,2);
+ const ids=active().map(e=>e.id);assert.equal((await send(d)).unchanged.length,1);assert.deepEqual(active().map(e=>e.id),ids);
+ sql.prepare('UPDATE events SET locked=1 WHERE id=?').run(ids[1]);assert.equal((await send(row(d.date,'rest'))).conflicts[0].reason,'locked');assert.equal(active().length,2);
+ sql.prepare('UPDATE events SET locked=0 WHERE id=?').run(ids[1]);assert.equal((await send(row(d.date,'swing','15:00','19:00'))).applied.length,1);assert.equal(active().length,1);assert.equal(active()[0].id,ids[0]);
+ assert.equal((await send(d)).applied.length,1);assert.deepEqual(active().map(e=>e.id),ids);
+ assert.equal((await send(row(d.date,'rest'))).applied.length,1);assert.equal(active().length,0);
+ assert.equal(sql.prepare('SELECT count(*) n FROM work_import_stage').get().n,0);sql.close();
+});

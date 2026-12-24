@@ -1,6 +1,6 @@
 import {addDays,toInstant} from './dates.js';
 const clean=s=>String(s??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replace(/\s+/g,' ').trim();
-const nameKey=s=>clean(s).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+export const nameKey=s=>clean(s).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const dateRE=/(?:\b20\d\d[-/]\d{1,2}[-/]\d{1,2}\b|\b\d{1,2}[/.\-]\d{1,2}(?:[/.\-](?:20\d\d|\d\d))?\b)/;
 const dayNames=['lun','mar','mer','jeu','ven','sam','dim'];
 function strictDate(y,m,d){const s=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;return /^20\d\d-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s+'T00:00Z').toISOString().slice(0,10)===s?s:null;}
@@ -10,8 +10,16 @@ export function readDate(s,anchor=''){
  return null;
 }
 function times(s){const out=[];for(const m of clean(s).matchAll(/(?<![\d:])([01]?\d|2[0-4])\s*[:h]\s*([0-5]\d)(?!\d)/g)){if(Number(m[1])===24&&m[2]!=='00')return [];out.push(`${String(Number(m[1])).padStart(2,'0')}:${m[2]}`)}return out}
-function kindOf(s,start,end,options){const t=clean(s);const k=[[/\b(?:ouverture|open)\b/,'opening'],[/\b(?:fermeture|close)\b/,'closing'],[/\bswing\b/,'swing']].filter(([r])=>r.test(t));if(k.length===1)return k[0][1];if(k.length>1)return 'unknown';if(options.openBefore&&options.closeAfter){const o=start<=options.openBefore,c=end>=options.closeAfter||end<start;return o&&c?'unknown':o?'opening':c?'closing':'swing'}return 'unknown';}
-function cell(s,date,options){const t=clean(s);if(/^(?:repos|off|r|rh|rtt)$/.test(t))return {date,kind:'rest',start:null,end:null};const h=times(t);if(h.length!==2||h[0]==='24:00'||h[0]===h[1])return null;if(h[1]==='24:00')h[1]='00:00';try{const a=toInstant(date+'T'+h[0]),b=toInstant((h[1]<h[0]?addDays(date,1):date)+'T'+h[1]);if(b<=a||Date.parse(b)-Date.parse(a)>18*3600e3)return null}catch{return null};return {date,kind:kindOf(t,h[0],h[1],options),start:h[0],end:h[1]};}
+export function kindOf(s,start,end,options){const t=clean(s);const k=[[/\b(?:ouverture|open)\b/,'opening'],[/\b(?:fermeture|close)\b/,'closing'],[/\bswing\b/,'swing']].filter(([r])=>r.test(t));if(k.length===1)return k[0][1];if(k.length>1)return 'unknown';if(options.openBefore&&options.closeAfter){const o=start<=options.openBefore,c=end>=options.closeAfter||end<start;return o&&c?'unknown':o?'opening':c?'closing':'swing'}return 'unknown';}
+export function parseSegmentsCell(s,date,options){
+ const t=clean(s);if(/^(?:repos|off|r|rh|rtt)$/.test(t))return {date,kind:'rest',start:null,end:null};
+ const h=times(t);if(h.length<2||h.length>8||h.length%2!==0)return null;
+ const segments=[];for(let i=0;i<h.length;i+=2){if(h[i]==='24:00'||h[i]===h[i+1])return null;segments.push({start:h[i],end:h[i+1]==='24:00'?'00:00':h[i+1]});}
+ let prior=null,first=null,last=null,day=date;try{for(const seg of segments){let a=toInstant(day+'T'+seg.start);if(prior&&a<prior){day=addDays(day,1);a=toInstant(day+'T'+seg.start);}const b=toInstant((seg.end<seg.start?addDays(day,1):day)+'T'+seg.end);if(b<=a||prior&&a<prior)return null;first??=a;last=b;prior=b;}if(Date.parse(last)-Date.parse(first)>18*3600e3)return null;}catch{return null;}
+ const start=segments[0].start,end=segments.at(-1).end,kind=kindOf(t,start,end,options);
+ return segments.length===1?{date,kind,start,end}:{date,kind,start,end,segments};
+}
+function cell(s,date,options){return parseSegmentsCell(s,date,options)}
 function csv(text,sep){let rows=[],row=[],v='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(q&&text[i+1]==='"'){v+='"';i++}else q=!q;}else if(!q&&c===sep){row.push(v.trim());v=''}else if(!q&&(c==='\n'||c==='\r')){if(c==='\r'&&text[i+1]==='\n')i++;row.push(v.trim());if(row.some(Boolean))rows.push(row);row=[];v=''}else v+=c;}if(q)throw Error('Tableau CSV mal formé.');row.push(v.trim());if(row.some(Boolean))rows.push(row);return rows;}
 export function parseTable(text){const first=text.split(/\r?\n/).find(x=>x.trim())||'';const sep=['\t',';',','].sort((a,b)=>first.split(b).length-first.split(a).length)[0];return csv(text.replace(/^\uFEFF/,''),sep);}
 function collect(rows,opts){const name=nameKey(opts.name),found=new Map(),issues=new Map();let matched=false;const add=(date,value)=>{if(!date)return;const row=cell(value,date,opts);if(!row){issues.set(date,'Horaires ou repos illisibles');found.delete(date);return}if(issues.has(date))return;const old=found.get(date);if(old&&JSON.stringify(old)!==JSON.stringify(row)){found.delete(date);issues.set(date,'Plusieurs horaires différents pour la même date');return}found.set(date,row)};
@@ -36,6 +44,6 @@ export function boxesToRows(boxes,opts){
  }return out;
 }
 export function recognize(pages,opts){if(!nameKey(opts.name)||nameKey(opts.name).length<3)throw Error('Saisis ton nom exact dans le planning.');const total=new Map(),problems=new Map();let foundName=false;
- for(const page of pages){const rows=page.boxes?boxesToRows(page.boxes,opts):page.rows;const r=collect(rows,opts);foundName||=r.matched;for(const [date,msg] of r.issues){problems.set(date,msg);total.delete(date)}for(const [date,d] of r.found){if(problems.has(date))continue;if(total.has(date)&&JSON.stringify(total.get(date))!==JSON.stringify(d)){total.delete(date);problems.set(date,'Plusieurs horaires différents pour la même date')}else total.set(date,d)}}
+ for(const page of pages){if(page.structuredDays){foundName||=page.matched;for(const issue of page.issues||[]){const d=issue.date||'date';problems.set(d,issue.reason);total.delete(d)}for(const day of page.structuredDays){const d=day.date;if(problems.has(d))continue;if(total.has(d)&&JSON.stringify(total.get(d))!==JSON.stringify(day)){total.delete(d);problems.set(d,'Plusieurs horaires différents pour la même date')}else total.set(d,day)}continue;}const rows=page.boxes?boxesToRows(page.boxes,opts):page.rows;const r=collect(rows,opts);foundName||=r.matched;for(const [date,msg] of r.issues){problems.set(date,msg);total.delete(date)}for(const [date,d] of r.found){if(problems.has(date))continue;if(total.has(date)&&JSON.stringify(total.get(date))!==JSON.stringify(d)){total.delete(date);problems.set(date,'Plusieurs horaires différents pour la même date')}else total.set(date,d)}}
  if(!foundName)throw Error('Ton nom exact n’a pas été reconnu. Aucun horaire ajouté.');const days=[...total.values()].sort((a,b)=>a.date.localeCompare(b.date));const issues=[...problems.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([date,reason])=>({date:date==='date'?'':date,reason}));for(const d of days)if(d.kind==='unknown')issues.push({date:d.date,reason:'Type de service à préciser'});return {days,issues};
 }

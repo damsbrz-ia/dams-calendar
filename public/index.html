@@ -11,12 +11,12 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/styles.css">
-  <script type="module" src="/app.js?v=031"></script>
+  <script type="module" src="/app.js?v=032"></script>
 </head>
 <body>
   <main>
     <header>
-      <div class="brand"><img src="/icons/icon-192.png" alt="" width="42" height="42"><div>Dams Calendar<small>Calendrier personnel · V0.3.1</small></div></div>
+      <div class="brand"><img src="/icons/icon-192.png" alt="" width="42" height="42"><div>Dams Calendar<small>Calendrier personnel · V0.3.2</small></div></div>
       <button id="theme" type="button" class="secondary" aria-label="Changer le thème">Auto</button>
     </header>
     <section class="intro">
@@ -95,6 +95,7 @@
       <label>Ou colle un tableau (colonnes Nom, Date, Début, Fin, Type)<textarea id="import-text" rows="4" maxlength="100000" placeholder="Nom;Date;Début;Fin;Type"></textarea></label>
       <button id="import-start" class="primary" type="submit">Analyser et importer</button>
       <p id="import-status" role="status" aria-live="polite"></p>
+      <div id="import-summary" hidden></div>
       <div id="import-issues"></div>
       <button id="import-apply" class="primary" type="button" hidden>Enregistrer les corrections confirmées</button>
     </form>
