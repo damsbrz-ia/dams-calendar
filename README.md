@@ -30,3 +30,10 @@ PDF.js 6.5.438 (Apache-2.0), Tesseract.js 6.0.1 et Tesseract.js Core (Apache-2.0
 - Interface responsive, thèmes clair/sombre et PWA.
 - Alerte de chevauchement sur les événements chargés. Pas de réorganisation automatique avant V0.6. Événements horaires uniquement (pas de récurrences ni d'événement journée entière).
 
+
+## Correctif V0.3.1 — Connexion privée sans configuration Access
+Le propriétaire se connecte avec une clé d'accès aléatoire de 256 bits communiquée séparément. Le dépôt ne contient que son empreinte SHA-256, jamais la clé. Après validation, une session aléatoire indépendante de 30 jours est enregistrée sous forme d'empreinte dans D1 et transmise dans un cookie Secure/HttpOnly/SameSite Strict. Déconnexion révoque la session. Access reste une alternative si déjà configuré ; aucune vérification d'identité n'est supprimée.
+
+La première connexion valide crée automatiquement les tables privées `dams_local_identity` et `dams_local_sessions` (et l'index d'expiration) via D1. Aucune migration manuelle ou modification de réglages Cloudflare supplémentaire. Le schéma métier reste en 3. S'il existe un seul propriétaire dans les données historiques, la connexion reprend son identifiant ; si plusieurs propriétaires existent sans association déjà réalisée, la connexion refuse la récupération automatique pour éviter de mélanger les données.
+
+Conserver la clé dans un gestionnaire de mots de passe et ne jamais la partager. Si perdue ou compromise, une rotation nécessite de remplacer l'empreinte par une nouvelle via une PR ; les sessions de l'ancienne empreinte cessent de fonctionner. L'interface de changement de clé n'est pas encore disponible. Si Access protège le Worker en amont et impose sa propre connexion, cette protection n'est pas contournée. Ne jamais désactiver la protection du serveur en ajoutant un accès anonyme aux données.

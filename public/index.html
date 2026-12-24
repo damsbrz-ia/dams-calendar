@@ -11,12 +11,12 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/styles.css">
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="/app.js?v=031"></script>
 </head>
 <body>
   <main>
     <header>
-      <div class="brand"><img src="/icons/icon-192.png" alt="" width="42" height="42"><div>Dams Calendar<small>Calendrier personnel · V0.3</small></div></div>
+      <div class="brand"><img src="/icons/icon-192.png" alt="" width="42" height="42"><div>Dams Calendar<small>Calendrier personnel · V0.3.1</small></div></div>
       <button id="theme" type="button" class="secondary" aria-label="Changer le thème">Auto</button>
     </header>
     <section class="intro">
@@ -28,6 +28,16 @@
       <span id="connection-text">Connexion sécurisée…</span>
       <button id="refresh" type="button" class="secondary">Vérifier</button>
     </section>
+    <section id="login-panel" class="panel" hidden>
+      <h2>Connexion privée</h2>
+      <form id="login-form">
+        <p class="muted">Saisis ta clé d’accès personnelle pour utiliser ton calendrier. Elle remplace la configuration Cloudflare Access.</p>
+        <label>Clé d’accès<input id="login-key" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required minlength="43" maxlength="43"></label>
+        <button id="login-submit" type="submit" class="primary">Se connecter</button>
+        <p id="login-status" class="error" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <button id="logout" type="button" class="secondary" hidden>Se déconnecter</button>
     <section class="panel calendar-panel" aria-label="Calendrier">
       <div class="viewbar">
         <div class="segmented" role="group" aria-label="Vue du calendrier">

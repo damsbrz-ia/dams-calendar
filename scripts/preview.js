@@ -8,7 +8,8 @@ const {DB}=await database();
 globalThis.fetch=keyFetcher;
 const root=resolve("public");
 const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; charset=utf-8",".mjs":"application/javascript; charset=utf-8",".wasm":"application/wasm",".webmanifest":"application/manifest+json",".png":"image/png"};
-const env={...fixtureEnv,DB,ASSETS:{async fetch(req){
+const localAuth=process.env.PREVIEW_LOCAL_AUTH==="1";
+const env={...(localAuth?{}:fixtureEnv),DB,ASSETS:{async fetch(req){
  const {pathname}=new URL(req.url);
  const file=resolve(root,"."+ (pathname==="/" ? "/index.html":pathname));
  if (!file.startsWith(root+sep)) return new Response("Not found",{status:404});
@@ -17,7 +18,7 @@ const env={...fixtureEnv,DB,ASSETS:{async fetch(req){
 const port=Number(process.env.PORT||8787);
 http.createServer(async(req,res)=>{
  try{
-  const headers=new Headers(req.headers);headers.set("cf-access-jwt-assertion",await token());
+  const headers=new Headers(req.headers);if(!localAuth)headers.set("cf-access-jwt-assertion",await token());
   const chunks=[];for await(const chunk of req){chunks.push(chunk);if(chunks.reduce((n,x)=>n+x.length,0)>8192){res.writeHead(413);res.end();return}}
   const body=chunks.length?Buffer.concat(chunks):undefined;
   const request=new Request("http://"+(req.headers.host||"127.0.0.1:"+port)+req.url,{method:req.method,headers,body});

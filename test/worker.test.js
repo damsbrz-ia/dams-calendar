@@ -13,7 +13,7 @@ test("health absent binding, schema old, error and migration current",async()=>{
  assert.equal((await worker.fetch(request("/api/health"),{})).status,503);
  assert.equal((await (await worker.fetch(request("/api/health"),envWith(async()=>({value:"1"})))).json()).database,"schema_required");
  assert.equal((await (await worker.fetch(request("/api/health"),envWith(async()=>{throw Error("private")}))).json()).database,"unavailable");
- const {DB,sql}=await database();const r=await worker.fetch(request("/api/health"),{DB});assert.deepEqual(await r.json(),{version:"0.3.0",worker:"ok",database:"ready"});sql.close();
+ const {DB,sql}=await database();const r=await worker.fetch(request("/api/health"),{DB});assert.deepEqual(await r.json(),{version:"0.3.1",worker:"ok",database:"ready"});sql.close();
 });
 test("migration idempotent and preserves schema/event",async()=>{
  const {sql}=await database();const migration=await readFile(new URL("../migrations/0002_events.sql",import.meta.url),"utf8");
@@ -21,8 +21,8 @@ test("migration idempotent and preserves schema/event",async()=>{
  assert.equal(sql.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='trigger'").get().n,4);sql.close();
 });
 test("fail closed without config or token; email header is not authentication",async()=>{
- let r=await worker.fetch(request(range),{});assert.equal(r.status,503);
- r=await worker.fetch(new Request(origin+range,{headers:{"cf-access-authenticated-user-email":fixtureEnv.OWNER_EMAIL}}),fixtureEnv);assert.equal(r.status,403);
+ let r=await worker.fetch(request(range),{});assert.equal(r.status,401);
+ r=await worker.fetch(new Request(origin+range,{headers:{"cf-access-authenticated-user-email":fixtureEnv.OWNER_EMAIL}}),fixtureEnv);assert.equal(r.status,401);
 });
 test("cryptographic validation succeeds for signed owner, rejects wrong claims and tampering",async()=>{
  const valid=await token();assert.equal((await authenticate(request(range,"GET",null,valid),fixtureEnv,{fetcher:keyFetcher})).owner,"owner-test");

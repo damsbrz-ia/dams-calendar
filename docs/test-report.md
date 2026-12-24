@@ -19,3 +19,10 @@
 - Chromium en viewport mobile 390×844, vrai document PDF synthétique : 3 jours importés, dont repos ; OCR Tesseract d'une image PNG du même planning : 3 jours déjà à jour, pas de doublon ; événement affiché, préférences et trajet relus après actualisation. Aucun appel réseau externe du navigateur pendant l'import de test.
 - Test CSV, dates, classification, ambiguïtés, nuit, verrous, concurrence des événements manuels, isolation et journal SQL.
 - Aucun document ni identité réelle inclus, aucun coût engagé. Le format réel McDonald’s, l'OCR Safari iPhone et la migration D1 distante restent à valider.
+
+## V0.3.1 — Correctif connexion
+- 22/22 tests Node et build assets réussis. Clé incorrecte et origine externe refusées avant création des tables, sessions aléatoires hachées, expiration, rotation d'empreinte, déconnexion révoquée, reprise d'un propriétaire unique et refus des bases ambiguës multi-propriétaires.
+- Test d'intégration HTTP Worker sur SQLite mémoire avec le véritable vérificateur de production et la clé gardée hors dépôt : connexion sans secrets Access, lecture session, sauvegarde préférences, import d'un horaire fictif, lecture de l'événement, déconnexion et refus de l'ancienne session.
+- Aucune migration D1 manuelle supplémentaire ; mise en production et Safari à valider. Aucune donnée personnelle ou clé privée dans Git.
+
+- Test Chromium mobile réel : mauvaise clé refusée, bonne clé active le bouton import, session conservée après actualisation et déconnexion révoquée.
